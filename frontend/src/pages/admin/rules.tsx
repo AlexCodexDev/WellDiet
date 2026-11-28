@@ -4,6 +4,19 @@ import { Notification } from "@/components/notification";
 
 type RuleStatus = "Published" | "In review" | "Draft";
 
+type ConditionProps = {
+  id: string;
+  factId: string;
+  operator: string;
+  expectedValue: string;
+}
+
+type ConditionGroupProps = {
+  id: string;
+  groupOperator: "AND" | "OR";
+  conditions: ConditionProps[];
+};
+
 interface CategoryProps {
   id: string;
   name: string;
@@ -31,120 +44,8 @@ interface ActionProps {
   description: string;
   isActive: number;
 }
-interface RuleItem {
-  id: string;
-  title: string;
-  category: string;
-  status: RuleStatus;
-  updatedAt: string;
-  ifCondition: string;
-  thenAction: string;
-  owner: string;
-  version: string;
-}
-
-const initialRules: RuleItem[] = [
-  {
-    id: "RUL-024",
-    title: "Flag missing allergen information",
-    category: "Recipe safety",
-    status: "In review",
-    updatedAt: "Nov 9, 2026",
-    ifCondition: "A recipe has no allergen information",
-    thenAction: "Hold publication and request a nutritionist review.",
-    owner: "Sarah Miller",
-    version: "1.2",
-  },
-  {
-    id: "RUL-023",
-    title: "Match meal plans to dietary preferences",
-    category: "Nutrition plans",
-    status: "Published",
-    updatedAt: "Nov 8, 2026",
-    ifCondition: "Member selects vegetarian, vegan, or gluten-free preference",
-    thenAction: "Filter out incompatible ingredients and recalculate macro balance.",
-    owner: "Emma Collins",
-    version: "2.0",
-  },
-  {
-    id: "RUL-022",
-    title: "Review incomplete diagnosis answers",
-    category: "Diagnosis",
-    status: "Published",
-    updatedAt: "Nov 7, 2026",
-    ifCondition: "Body stats or target weight fields contain incomplete values",
-    thenAction: "Prompt member to complete required inputs before generating plan.",
-    owner: "Alex Morgan",
-    version: "1.4",
-  },
-  {
-    id: "RUL-021",
-    title: "Prompt a weekly wellbeing check-in",
-    category: "Member care",
-    status: "Published",
-    updatedAt: "Nov 6, 2026",
-    ifCondition: "Member has logged meals for 7 consecutive days",
-    thenAction: "Send a gentle weekly progress reflection and hydration reminder.",
-    owner: "Sarah Miller",
-    version: "1.1",
-  },
-  {
-    id: "RUL-020",
-    title: "Route conflicting answers to an expert",
-    category: "Diagnosis",
-    status: "Draft",
-    updatedAt: "Nov 5, 2026",
-    ifCondition: "Target weight change exceeds safe weekly threshold for current BMI",
-    thenAction: "Flag profile for certified dietitian consultation before plan activation.",
-    owner: "Emma Collins",
-    version: "0.9",
-  },
-];
-
-const summaryMetrics = [
-  {
-    label: "Total rules",
-    value: "24",
-    subtitle: "Across 6 nutrition categories",
-  },
-  {
-    label: "Published",
-    value: "18",
-    subtitle: "Available to the diagnosis engine",
-  },
-  {
-    label: "In review",
-    value: "4",
-    subtitle: "Awaiting expert approval",
-  },
-  {
-    label: "Drafts",
-    value: "2",
-    subtitle: "Not yet used in recommendations",
-  },
-];
-
-const reviewActivities = [
-  {
-    id: "act-1",
-    title: "Rule submitted for review",
-    meta: "Sarah Miller · RUL-024 · 12 min ago",
-  },
-  {
-    id: "act-2",
-    title: "Dietary preferences rule published",
-    meta: "Emma Collins · RUL-023 · 1 hour ago",
-  },
-  {
-    id: "act-3",
-    title: "Diagnosis condition updated",
-    meta: "Alex Morgan · RUL-022 · Yesterday",
-  },
-];
 
 export const RulesAndFactsPage: React.FC = () => {
-  const [rules, setRules] = useState<RuleItem[]>(initialRules);
-  const [selectedRuleId, setSelectedRuleId] = useState<string>("RUL-024");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -193,45 +94,32 @@ export const RulesAndFactsPage: React.FC = () => {
   const [actionModalLabel, setActionModalLabel] = useState<string>("");
   // END: Declaration for actions
 
-  // State untuk form tambah rule baru
-  const [newTitle, setNewTitle] = useState("");
-  const [newCategory, setNewCategory] = useState("Recipe safety");
-  const [newIf, setNewIf] = useState("");
-  const [newThen, setNewThen] = useState("");
-
-  const filteredRules = rules.filter((rule) => {
-    const matchesCat = categoryFilter === "all" || rule.category === categoryFilter;
-    const matchesStatus = statusFilter === "all" || rule.status === statusFilter;
-    return matchesCat && matchesStatus;
+  // START: Declaration for rules
+  const createCondition = (): ConditionProps => ({
+    id: crypto.randomUUID(),
+    factId: "",
+    operator: "",
+    expectedValue: "",
   });
 
-  const activeRule =
-    rules.find((r) => r.id === selectedRuleId) || filteredRules[0] || rules[0];
+  const createConditionGroup = (): ConditionGroupProps => ({
+    id: crypto.randomUUID(),
+    groupOperator: "AND",
+    conditions: [createCondition()]
+  });
 
-  const handleAddRule = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTitle.trim() || !newIf.trim() || !newThen.trim()) return;
+  const [conditionGroups, setConditionGroups] = useState<ConditionGroupProps[]>(() => [
+    createConditionGroup()
+  ]);
 
-    const nextNumber = 25 + (rules.length - initialRules.length);
-    const created: RuleItem = {
-      id: `RUL-0${nextNumber}`,
-      title: newTitle.trim(),
-      category: newCategory,
-      status: "Draft",
-      updatedAt: "Nov 9, 2026",
-      ifCondition: newIf.trim(),
-      thenAction: newThen.trim(),
-      owner: "Emma Collins",
-      version: "1.0",
-    };
-
-    setRules([created, ...rules]);
-    setSelectedRuleId(created.id);
-    setNewTitle("");
-    setNewIf("");
-    setNewThen("");
-    setIsModalRuleOpen(false);
-  };
+  const [ruleCode, setRuleCode] = useState<string>("");
+  const [ruleName, setRuleName] = useState<string>("");
+  const [ruleGoal, setRuleGoal] = useState<string>("");
+  const [ruleDescription, setRuleDescription] = useState<string | null>(null);
+  const [rulePriority, setRulePriority] = useState<number>(0);
+  const [ruleOperator, setRuleOperator] = useState<"AND" | "OR">("AND");
+  const [selectedActions, setSelectedActions] = useState<string[]>([]);
+  // END: Declaration for rules
 
   // START: Fetch category
   const fetchCategory = async () => {
@@ -967,6 +855,181 @@ export const RulesAndFactsPage: React.FC = () => {
   }
   // END: Delete action
 
+  // START: Create rules
+
+const handleCreateRule = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
+    e.preventDefault();
+
+    // ==================================
+    // 1. VALIDATION RULE INFORMATION
+    // ==================================
+
+    if (
+      !ruleCode.trim() ||
+      !ruleName.trim() ||
+      !ruleGoal ||
+      !ruleDescription?.trim() ||
+      rulePriority < 1
+    ) {
+      Notification(
+        "Please complete all rule information.",
+        "warning",
+        false
+      );
+      return;
+    }
+
+    // ==================================
+    // 2. VALIDATION CONDITION GROUPS
+    // ==================================
+
+    if (conditionGroups.length === 0) {
+      Notification(
+        "Please add at least one condition group.",
+        "warning",
+        false
+      );
+      return;
+    }
+
+    const hasInvalidCondition = conditionGroups.some(
+      (group) =>
+        group.conditions.length === 0 ||
+        group.conditions.some(
+          (condition) =>
+            !condition.factId ||
+            !condition.operator ||
+            !condition.expectedValue.trim()
+        )
+    );
+
+    if (hasInvalidCondition) {
+      Notification(
+        "Please complete all conditions.",
+        "warning",
+        false
+      );
+      return;
+    }
+
+    // ==================================
+    // 3. VALIDATION ACTIONS
+    // ==================================
+
+    if (selectedActions.length === 0) {
+      Notification(
+        "Please select at least one action.",
+        "warning",
+        false
+      );
+      return;
+    }
+
+    // ==================================
+    // 4. BUILD PAYLOAD
+    // ==================================
+
+    const payload = {
+      code: ruleCode.trim(),
+      name: ruleName.trim(),
+
+      // Current select value is Goal Code
+      goalCode: ruleGoal,
+
+      description: ruleDescription.trim(),
+      priority: rulePriority,
+
+      // AND / OR between Condition Groups
+      groupOperator: ruleOperator,
+
+      // CONDITION GROUPS
+      conditionGroups: conditionGroups.map(
+        (group, groupIndex) => ({
+          conditionOperator: group.groupOperator,
+          sortOrder: groupIndex + 1,
+
+          // CONDITIONS
+          conditions: group.conditions.map(
+            (condition, conditionIndex) => ({
+              // Current select value is Fact Code
+              factCode: condition.factId,
+
+              operator: condition.operator,
+              expectedValue: condition.expectedValue.trim(),
+              sortOrder: conditionIndex + 1,
+            })
+          ),
+        })
+      ),
+
+      // ACTIONS
+      actions: selectedActions.map(
+        (actionCode, index) => ({
+          actionCode,
+          sortOrder: index + 1,
+        })
+      ),
+    };
+
+    // ==================================
+    // 5. SEND TO BACKEND
+    // ==================================
+
+    try {
+      setIsLoading(true);
+
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/rule/create`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify(payload),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.message || "Failed to create rule."
+        );
+      }
+
+      // SUCCESS
+      Notification(
+        result.message || "Rule successful created.",
+        "success",
+        false
+      );
+
+      resetRuleForm();
+      setIsModalRuleOpen(false);
+
+      // Nanti panggil fetchRules() di sini
+      // untuk memperbarui daftar Rule.
+
+    } catch (error) {
+      console.error("CREATE RULE ERROR:", error);
+
+      Notification(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong.",
+        "error",
+        false
+      );
+
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  // END: Create rules
+
   // START: Clear function
   function clearFact() {
     setFactName("");
@@ -990,28 +1053,6 @@ export const RulesAndFactsPage: React.FC = () => {
     setSelectedActionCode(null);
   }
   // END: Clear function
-
-  const renderStatusPill = (status: RuleStatus) => {
-    if (status === "Published") {
-      return (
-        <span className="inline-flex items-center rounded-full bg-[#E4ECE1] px-3 py-0.5 text-[11px] font-medium text-[#2C4C3B]">
-          Published
-        </span>
-      );
-    }
-    if (status === "In review") {
-      return (
-        <span className="inline-flex items-center rounded-full bg-[#F3EBDD] px-3 py-0.5 text-[11px] font-medium text-[#8C6D3F]">
-          In review
-        </span>
-      );
-    }
-    return (
-      <span className="inline-flex items-center rounded-full bg-[#EFECE6] px-3 py-0.5 text-[11px] font-medium text-[#7B7468]">
-        Draft
-      </span>
-    );
-  };
 
   // START: Update handle function
   function handleUpdateFactModal(
@@ -1056,6 +1097,114 @@ export const RulesAndFactsPage: React.FC = () => {
   }
   // END: Update handle function
 
+  // START: Form wizard
+  const appendConditionHTML = (groupId: string) => {
+    setConditionGroups((prev) =>
+      prev.map((group) =>
+        group.id === groupId
+          ? {
+            ...group,
+            conditions: [
+              ...group.conditions,
+              createCondition()
+            ]
+          }
+        : group
+      )
+    );
+  };
+
+  const appendConditionGroupHTML = () => {
+    setConditionGroups((prev) => [
+        ...prev,
+        createConditionGroup()
+    ])
+  };
+
+  const removeConditionHTML = (groupId: string, conditionId: string) => {
+    setConditionGroups((prev) =>
+      prev.map((group) =>
+        group.id === groupId
+          ? {
+              ...group,
+              conditions: group.conditions.filter(
+                (condition) => condition.id !== conditionId
+              )
+            }
+          : group
+      )
+    );
+  };
+
+  const removeConditionGroupHTML = (id: string) => {
+    setConditionGroups((prev) =>
+      prev.filter((conditionGroup) => conditionGroup.id !== id)  
+    );
+  };
+
+  const updateConditionHTML = (
+    groupId: string,
+    conditionId: string,
+    field: keyof ConditionProps,
+    value: string
+  ) => {
+    setConditionGroups((prev) =>
+      prev.map((group) =>
+        group.id === groupId
+          ? {
+              ...group,
+              conditions: group.conditions.map((condition) =>
+                condition.id === conditionId
+                  ? { ...condition, [field]: value }
+                  : condition
+              )
+            }
+          : group
+      )
+    );
+  };
+
+  const updateGroupOperator = (
+    groupId: string,
+    value: "AND" | "OR"
+  ) => {
+    setConditionGroups((prev) =>
+      prev.map((group) =>
+        group.id === groupId
+          ? { ...group, groupOperator: value }
+          : group
+      )
+    );
+  };
+
+  const handleActionChange = (actionId: string) => {
+    setSelectedActions((prev) =>
+      prev.includes(actionId)
+        ? prev.filter((id) => id !== actionId)
+        : [...prev, actionId]
+    );
+  };
+
+  const resetRuleForm = () => {
+    setRuleCode("");
+    setRuleName("");
+    setRuleGoal("");
+    setRuleDescription("");
+    setRulePriority(1);
+
+    // Reset Rule Operator
+    setRuleOperator("AND");
+
+    // Reset Condition Groups
+    setConditionGroups([
+      createConditionGroup()
+    ]);
+
+    // Reset Actions
+    setSelectedActions([]);
+  };
+  // END: Form wizard
+
   useEffect(() => {
     fetchCategory();
     fetchFact();
@@ -1079,29 +1228,11 @@ export const RulesAndFactsPage: React.FC = () => {
               Keep your nutrition knowledge clear, consistent, and ready for expert review.
             </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              className="inline-flex cursor-pointer items-center justify-center rounded-full border border-stone-200 bg-white px-4 py-2 text-xs font-medium text-[#182B20] transition-colors hover:bg-stone-50"
-            >
-              Import rules
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsModalRuleOpen(true)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#2C4C3B] px-4 py-2 text-xs font-medium text-white shadow-2xs transition-colors hover:bg-[#213A2D]"
-            >
-              <span>+</span>
-              <span>Add rule</span>
-            </button>
-          </div>
         </div>
 
         {/* 4 Summary Metric Cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {summaryMetrics.map((item) => (
+          {/* {summaryMetrics.map((item) => (
             <div
               key={item.label}
               className="rounded-2xl border border-stone-200/90 bg-white p-5 transition-shadow hover:shadow-2xs"
@@ -1110,7 +1241,7 @@ export const RulesAndFactsPage: React.FC = () => {
               <p className="mt-3 font-serif text-3xl font-normal text-[#182B20]">{item.value}</p>
               <p className="mt-2.5 text-[11px] text-[#7D8A83]">{item.subtitle}</p>
             </div>
-          ))}
+          ))} */}
         </div>
 
         {/* START: Section facts & goals */}
@@ -1235,7 +1366,7 @@ export const RulesAndFactsPage: React.FC = () => {
 
             {/* Pagination Footer */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4 text-[11px] text-[#7D8A83]">
-              <span>Showing 1–{filteredRules.length} of 24 rules</span>
+              <span>Showing 1 of 24 rules</span>
               <div className="flex items-center gap-1">
                 <button type="button" className="rounded-md px-2 py-1 hover:bg-stone-100">
                   &lt;
@@ -1394,7 +1525,7 @@ export const RulesAndFactsPage: React.FC = () => {
 
             {/* Pagination Footer */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4 text-[11px] text-[#7D8A83]">
-              <span>Showing 1–{filteredRules.length} of 24 rules</span>
+              <span>Showing 1 of 24 rules</span>
               <div className="flex items-center gap-1">
                 <button type="button" className="rounded-md px-2 py-1 hover:bg-stone-100">
                   &lt;
@@ -1465,7 +1596,7 @@ export const RulesAndFactsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Goals Table */}
+          {/* Action Table */}
           <div className="mt-5 overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
@@ -1542,7 +1673,7 @@ export const RulesAndFactsPage: React.FC = () => {
 
           {/* Pagination Footer */}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4 text-[11px] text-[#7D8A83]">
-            <span>Showing 1–{filteredRules.length} of 24 rules</span>
+            <span>Showing 1 of 24 rules</span>
             <div className="flex items-center gap-1">
               <button type="button" className="rounded-md px-2 py-1 hover:bg-stone-100">
                 &lt;
@@ -1573,7 +1704,7 @@ export const RulesAndFactsPage: React.FC = () => {
         </div>
         {/* END: Section actions */}
 
-        {/* Middle Table Card: Your Rules */}
+        {/* START: Section rules */}
         <div className="rounded-2xl border border-stone-200/90 bg-white p-6">
           {/* Card Header */}
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -1609,6 +1740,22 @@ export const RulesAndFactsPage: React.FC = () => {
                 <option value="In review">In review</option>
                 <option value="Draft">Draft</option>
               </select>
+
+              <button
+                type="button"
+                className="inline-flex cursor-pointer items-center justify-center rounded-full border border-stone-200 bg-white px-4 py-2 text-xs font-medium text-[#182B20] transition-colors hover:bg-stone-50"
+              >
+                Import rules
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsModalRuleOpen(true)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#2C4C3B] px-4 py-2 text-xs font-medium text-white shadow-2xs transition-colors hover:bg-[#213A2D]"
+              >
+                <span>+</span>
+                <span>Add rule</span>
+              </button>
             </div>
           </div>
 
@@ -1626,52 +1773,14 @@ export const RulesAndFactsPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100 text-xs">
-                {filteredRules.map((rule) => {
-                  const isSelected = rule.id === activeRule.id;
-                  return (
-                    <tr
-                      key={rule.id}
-                      onClick={() => setSelectedRuleId(rule.id)}
-                      className={`cursor-pointer transition-colors ${
-                        isSelected ? "bg-[#F4F6F0]" : "hover:bg-[#FAF9F6]"
-                      }`}
-                    >
-                      <td className="py-3.5 pr-4 pl-2 font-semibold whitespace-nowrap text-[#3A5446]">
-                        {rule.id}
-                      </td>
-                      <td className="py-3.5 pr-4 font-semibold text-[#182B20]">{rule.title}</td>
-                      <td className="py-3.5 pr-4 whitespace-nowrap text-[#5A6560]">
-                        {rule.category}
-                      </td>
-                      <td className="py-3.5 pr-4 whitespace-nowrap">
-                        {renderStatusPill(rule.status)}
-                      </td>
-                      <td className="py-3.5 pr-4 whitespace-nowrap text-[#6E7A74]">
-                        {rule.updatedAt}
-                      </td>
-                      <td className="py-3.5 flex gap-2 justify-end text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedRuleId(rule.id);
-                          }}
-                          className="inline-flex cursor-pointer items-center gap-1 font-medium text-[#2C4C3B] hover:underline"
-                        >
-                          <span>Edit</span>
-                          <span aria-hidden="true">→</span>
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
+                
               </tbody>
             </table>
           </div>
 
           {/* Pagination Footer */}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4 text-[11px] text-[#7D8A83]">
-            <span>Showing 1–{filteredRules.length} of 24 rules</span>
+            <span>Showing 1 of 24 rules</span>
             <div className="flex items-center gap-1">
               <button type="button" className="rounded-md px-2 py-1 hover:bg-stone-100">
                 &lt;
@@ -1696,94 +1805,6 @@ export const RulesAndFactsPage: React.FC = () => {
               </button>
               <button type="button" className="rounded-md px-2 py-1 hover:bg-stone-100">
                 &gt;
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom Split Section: Rule Preview + Review Activity */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          {/* Left 8 Cols: Rule Preview */}
-          <div className="flex flex-col justify-between rounded-2xl border border-stone-200/90 bg-white p-6 lg:col-span-8">
-            <div>
-              {/* Card Header */}
-              <div className="flex items-center justify-between">
-                <h2 className="font-serif text-xl font-normal text-[#182B20]">Rule preview</h2>
-                {renderStatusPill(activeRule.status)}
-              </div>
-
-              {/* Eyebrow */}
-              <p className="mt-4 text-[10px] font-semibold uppercase tracking-wider text-[#5D7366]">
-                {activeRule.id} · {activeRule.category}
-              </p>
-
-              {/* Rule Title */}
-              <h3 className="mt-1.5 font-serif text-2xl font-normal text-[#182B20]">
-                {activeRule.title}
-              </h3>
-
-              {/* IF / THEN Logic Box */}
-              <div className="mt-4 space-y-3 rounded-2xl bg-[#F4F5EF] p-5">
-                <div className="grid grid-cols-1 gap-1 sm:grid-cols-12 sm:items-baseline sm:gap-4">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#7D8A83] sm:col-span-1">
-                    IF
-                  </span>
-                  <p className="text-xs font-medium text-[#182B20] sm:col-span-11">
-                    {activeRule.ifCondition}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 gap-1 sm:grid-cols-12 sm:items-baseline sm:gap-4">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#7D8A83] sm:col-span-1">
-                    THEN
-                  </span>
-                  <p className="text-xs font-medium text-[#182B20] sm:col-span-11">
-                    {activeRule.thenAction}
-                  </p>
-                </div>
-              </div>
-
-              {/* Metadata */}
-              <p className="mt-4 text-[11px] text-[#7D8A83]">
-                Owner: {activeRule.owner} · Version {activeRule.version} · Updated{" "}
-                {activeRule.updatedAt}
-              </p>
-            </div>
-
-            {/* Bottom Link */}
-            <div className="mt-5 pt-2">
-              <button
-                type="button"
-                className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#2C4C3B] hover:underline"
-              >
-                <span>View full rule</span>
-                <span aria-hidden="true">→</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Right 4 Cols: Review Activity */}
-          <div className="flex flex-col justify-between rounded-2xl border border-stone-200/90 bg-white p-6 lg:col-span-4">
-            <div>
-              <h2 className="font-serif text-xl font-normal text-[#182B20]">Review activity</h2>
-
-              <div className="mt-5 divide-y divide-stone-100">
-                {reviewActivities.map((activity) => (
-                  <div key={activity.id} className="py-3.5 first:pt-0 last:pb-0">
-                    <p className="text-xs font-semibold text-[#182B20]">{activity.title}</p>
-                    <p className="mt-1 text-[11px] text-[#7D8A83]">{activity.meta}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-5 pt-2">
-              <button
-                type="button"
-                className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#2C4C3B] hover:underline"
-              >
-                <span>View all activity</span>
-                <span aria-hidden="true">→</span>
               </button>
             </div>
           </div>
@@ -2075,11 +2096,11 @@ export const RulesAndFactsPage: React.FC = () => {
       )}
       {/* END: Modal action */}
 
-      {/* Modal Tambah Rule Baru */}
+      {/* START: Modal rules */}
       {isModalRuleOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-2xs">
-          <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-lg">
-            <div className="flex items-center justify-between">
+          <div className="flex flex-col overflow-hidden w-full h-[90vh] max-w-11/12 max-h-[90vh] rounded-2xl border border-stone-200 bg-white p-6 shadow-lg">
+            <div className="flex shrink-0 items-center justify-between border-b border-stone-200 pb-4">
               <h3 className="font-serif text-xl font-normal text-[#182B20]">Add new rule</h3>
               <button
                 type="button"
@@ -2089,83 +2110,407 @@ export const RulesAndFactsPage: React.FC = () => {
                 ✕
               </button>
             </div>
+            <form
+              onSubmit={handleCreateRule}
+              className="flex min-h-0 flex-1 flex-col"
+            >
+              <div className="min-h-0 flex-1 grid grid-cols-1 gap-6 overflow-y-auto py-4 md:grid-cols-2">
+                <div className="flex flex-col gap-4">
+                  <div className="min-w-0 space-y-2">
+                    <div>
+                      <h3 className="font-serif text-xl font-normal text-[#182B20]">Rule Information</h3>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#5D7366]">Define the identity and purpose of the rule.</p>
+                    </div>
 
-            <form onSubmit={handleAddRule} className="mt-4 space-y-4">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#182B20]">
-                  Rule name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="e.g., Flag high sodium meals"
-                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs text-[#182B20] focus:border-[#2C4C3B] focus:outline-none"
-                />
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[#182B20]">
+                        Rule code <span className="text-[#182B20]">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={ruleCode}
+                        onChange={(e) => setRuleCode(e.target.value)}
+                        placeholder="e.g., RULE001"
+                        className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs text-[#182B20] focus:border-[#2C4C3B] focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[#182B20]">
+                        Rule name <span className="text-[#182B20]">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={ruleName}
+                        onChange={(e) => setRuleName(e.target.value)}
+                        placeholder="e.g., Weight Loss Rule 1"
+                        className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs text-[#182B20] focus:border-[#2C4C3B] focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[#182B20]">
+                        Goal <span className="text-[#182B20]">*</span>
+                      </label>
+                      <select
+                        value={ruleGoal}
+                        onChange={(e) => setRuleGoal(e.target.value)}
+                        className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs text-[#182B20] focus:border-[#2C4C3B] focus:outline-none"
+                      >
+                        <option value="">Choose Goal</option>
+                        {goalData.map((item: any) => (
+                          <option key={item.code} value={item.code}>{item.name}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[#182B20]">
+                        Description <span className="text-[#182B20]">*</span>
+                      </label>
+                      <textarea
+                        value={ruleDescription || ""}
+                        onChange={(e) => setRuleDescription(e.target.value)}
+                        placeholder="e.g., Rule description"
+                        className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs text-[#182B20] focus:border-[#2C4C3B] focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[#182B20]">
+                        Priority <span className="text-[#182B20]">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        value={rulePriority}
+                        onChange={(e) => setRulePriority(Number(e.target.value))}
+                        placeholder="e.g., 1"
+                        className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs text-[#182B20] focus:border-[#2C4C3B] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="border border-stone-300" />
+
+                  <div className="min-w-0 space-y-2">
+                    <div>
+                      <h3 className="font-serif text-xl font-normal text-[#182B20]">Rule Actions</h3>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#5D7366]">Select the recommendation to be provided if the rule conditions are met.</p>
+                    </div>
+
+                    <div className="space-y-3 border border-stone-300 py-3 px-4 rounded-2xl">
+                      <div>
+                        <h3 className="font-serif text-xl text-[#182B20]">
+                          Available Actions
+                        </h3>
+
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#5D7366]">
+                          Select one or more actions for this rule.
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        {actionData.map((item: any) => (
+                          <label
+                            key={item.code}
+                            className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition duration-200 ${
+                              selectedActions.includes(String(item.code))
+                                ? "border-[#2C4C3B] bg-[#F0F5F0]"
+                                : "border-stone-200 bg-white hover:border-[#A7BBAA]"
+                            }`}
+                          >
+
+                            <input
+                              type="checkbox"
+                              checked={selectedActions.includes(String(item.code))}
+                              onChange={() => handleActionChange(String(item.code))}
+                              className="h-4 w-4 accent-[#2C4C3B]"
+                            />
+
+                            <div className="flex-1">
+                              <p className="text-xs font-semibold text-[#182B20]">
+                                {item.name}
+                              </p>
+
+                              <p className="text-[10px] text-[#5D7366]">
+                                {item.description}
+                              </p>
+                            </div>
+
+                            {selectedActions.includes(String(item.code)) && (
+                              <span className="text-xs font-semibold text-[#2C4C3B]">
+                                Selected
+                              </span>
+                            )}
+
+                          </label>
+                        ))}
+                      </div>
+
+                      <p className="text-xs text-[#5D7366]">
+                        {selectedActions.length} action(s) selected
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="min-w-0 space-y-2 md:border-l md:border-stone-300 md:px-4">
+                  <div>
+                    <h3 className="font-serif text-xl font-normal text-[#182B20]">Condition Groups & Conditions</h3>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#5D7366]">Create a group of conditions and specify the facts that must be met.</p>
+                  </div>
+                  
+                  <div className="rounded-xl border border-[#DCE9DF] bg-[#F0F5F0] p-3">
+                    <label className="mb-2 block text-xs font-semibold text-[#182B20]">
+                      Rule Group Operator
+                    </label>
+
+                    <div className="flex gap-2">
+                      {(["AND", "OR"] as const).map((operator) => (
+                        <button
+                          key={operator}
+                          type="button"
+                          onClick={() => setRuleOperator(operator)}
+                          className={`w-full rounded-xl border py-2.5 text-sm font-bold transition ${
+                            ruleOperator === operator
+                              ? "border-[#2C4C3B] bg-[#2C4C3B] text-white"
+                              : "border-stone-300 bg-white text-[#5D7366] hover:border-[#2C4C3B]"
+                          }`}
+                        >
+                          {operator}
+                        </button>
+                      ))}
+                    </div>
+
+                    <p className="mt-2 text-[10px] italic text-[#5D7366]">
+                      Determines how multiple condition groups are connected.
+                    </p>
+                  </div>
+                  
+                  {conditionGroups.map((conditionGroup, groupIndex) => (
+                    <React.Fragment key={conditionGroup.id}>
+                      {groupIndex > 0 && (
+                        <div className="flex justify-center items-center py-2">
+                          <span className="rounded-full border border-[#DCE9DF] bg-[#F0F5F0] px-8 py-2 font-serif text-base font-bold text-[#2C4C3B]">
+                            {ruleOperator}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="flex flex-col gap-4 border border-stone-200 rounded-2xl py-3 px-4">
+                        <div className="flex justify-between items-center">
+                          <h3 className="font-serif text-xl font-normal text-[#182B20]">
+                            Condition Group {groupIndex + 1}
+                          </h3>
+
+                          {conditionGroups.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                removeConditionGroupHTML(conditionGroup.id)
+                              }
+                              className="rounded-lg p-1 text-[#6E7A74] hover:bg-stone-100"
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </div>
+
+                        {/* GROUP OPERATOR */}
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-[#182B20]">
+                            Group operator
+                          </label>
+
+                          <div className="flex gap-2">
+                            {(["AND", "OR"] as const).map((operator) => (
+                              <button
+                                key={operator}
+                                type="button"
+                                onClick={() =>
+                                  updateGroupOperator(conditionGroup.id, operator)
+                                }
+                                className={`w-full rounded-2xl border py-2 text-sm font-semibold transition ${
+                                  conditionGroup.groupOperator === operator
+                                    ? "bg-[#2C4C3B] text-white border-[#2C4C3B]"
+                                    : "bg-transparent text-[#5D7366] border-stone-300"
+                                }`}
+                              >
+                                {operator}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {conditionGroup.conditions.map((condition, conditionIndex) => (
+                          <React.Fragment key={condition.id}>
+
+                            <div className="border border-stone-200 space-y-3 py-3 px-3 rounded-2xl">
+                              <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#5D7366]">
+                                Condition {conditionIndex + 1}
+                              </p>
+                              <div>
+                                <label className="mb-1 block text-xs font-semibold text-[#182B20]">
+                                  Fact
+                                </label>
+
+                                <select
+                                  value={condition.factId}
+                                  onChange={(e) =>
+                                    updateConditionHTML(
+                                      conditionGroup.id,
+                                      condition.id,
+                                      "factId",
+                                      e.target.value
+                                    )
+                                  }
+                                  className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs"
+                                >
+                                  <option value="">Choose fact</option>
+
+                                  {factData.map((item) => (
+                                    <option key={item.code} value={item.code}>
+                                      {item.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+
+                              <div className="flex flex-col gap-4 md:flex-row">
+
+                                <div className="w-full">
+                                  <label className="mb-1 block text-xs font-semibold text-[#182B20]">
+                                    Comparison Operator
+                                  </label>
+
+                                  <select
+                                    required
+                                    value={condition.operator}
+                                    onChange={(e) =>
+                                      updateConditionHTML(
+                                        conditionGroup.id,
+                                        condition.id,
+                                        "operator",
+                                        e.target.value
+                                      )
+                                    }
+                                    className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs"
+                                  >
+                                    <option value="">Choose operator</option>
+                                    <option value="=">=</option>
+                                    <option value="!=">!=</option>
+                                    <option value=">">{">"}</option>
+                                    <option value="<">{"<"}</option>
+                                    <option value=">=">{">="}</option>
+                                    <option value="<=">{"<="}</option>
+                                  </select>
+                                </div>
+
+                                <div className="w-full">
+                                  <label className="mb-1 block text-xs font-semibold text-[#182B20]">
+                                    Expected Value
+                                  </label>
+
+                                  <input
+                                    type="text"
+                                    required
+                                    value={condition.expectedValue}
+                                    onChange={(e) =>
+                                      updateConditionHTML(
+                                        conditionGroup.id,
+                                        condition.id,
+                                        "expectedValue",
+                                        e.target.value
+                                      )
+                                    }
+                                    placeholder="e.g., 25"
+                                    className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs"
+                                  />
+                                </div>
+
+                              </div>
+
+                              {/* REMOVE CONDITION */}
+                              {conditionGroup.conditions.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    removeConditionHTML(
+                                      conditionGroup.id,
+                                      condition.id
+                                    )
+                                  }
+                                  className="text-xs font-semibold text-red-500"
+                                >
+                                  Remove Condition ✕
+                                </button>
+                              )}
+
+                            </div>
+
+                            {conditionIndex < conditionGroup.conditions.length - 1 && (
+                              <div className="flex justify-center items-center py-1">
+                                <span className="rounded-full border border-[#DCE9DF] bg-[#F0F5F0] px-6 py-1.5 font-serif text-sm font-bold text-[#2C4C3B]">
+                                  {conditionGroup.groupOperator}
+                                </span>
+                              </div>
+                            )}
+
+                          </React.Fragment>
+                        ))}
+
+                        <button
+                          type="button"
+                          onClick={() => appendConditionHTML(conditionGroup.id)}
+                          className="w-full rounded-full bg-[#2C4C3B] px-5 py-2 text-xs font-medium text-white hover:bg-[#213A2D]"
+                        >
+                          + Add Condition
+                        </button>
+                      </div>
+                    </React.Fragment>
+                  ))}
+
+                  {/* ADD CONDITION GROUP */}
+                  <button
+                    type="button"
+                    onClick={appendConditionGroupHTML}
+                    className="w-full rounded-full border border-dashed border-[#2C4C3B] px-5 py-2 text-xs font-medium text-[#2C4C3B] hover:bg-stone-50"
+                  >
+                    + Add Condition Group
+                  </button>
+                </div>
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#182B20]">Category</label>
-                <select
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value)}
-                  className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs text-[#182B20] focus:border-[#2C4C3B] focus:outline-none"
-                >
-                  <option value="Recipe safety">Recipe safety</option>
-                  <option value="Nutrition plans">Nutrition plans</option>
-                  <option value="Diagnosis">Diagnosis</option>
-                  <option value="Member care">Member care</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#182B20]">
-                  IF Condition
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newIf}
-                  onChange={(e) => setNewIf(e.target.value)}
-                  placeholder="When condition is met..."
-                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs text-[#182B20] focus:border-[#2C4C3B] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#182B20]">
-                  THEN Action
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newThen}
-                  onChange={(e) => setNewThen(e.target.value)}
-                  placeholder="Execute system action..."
-                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs text-[#182B20] focus:border-[#2C4C3B] focus:outline-none"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex shrink-0 justify-between items-center gap-3 border-t border-stone-200 pt-4">
                 <button
                   type="button"
-                  onClick={() => setIsModalRuleOpen(false)}
-                  className="rounded-full border border-stone-200 px-4 py-2 text-xs font-medium text-[#5A6560] hover:bg-stone-50"
+                  onClick={() => {
+                    resetRuleForm();
+                    setIsModalRuleOpen(false);
+                  }}
+                  disabled={isLoading}
+                  className="rounded-full border border-stone-200 px-5 py-2.5 text-xs font-medium text-[#5A6560] hover:bg-stone-50 disabled:opacity-50"
                 >
                   Cancel
                 </button>
+
                 <button
                   type="submit"
-                  className="rounded-full bg-[#2C4C3B] px-5 py-2 text-xs font-medium text-white hover:bg-[#213A2D]"
+                  disabled={isLoading}
+                  className="rounded-full bg-[#2C4C3B] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#213A2D] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Save draft
+                  {isLoading ? "Saving Rule..." : "Save Rule"}
                 </button>
+
               </div>
             </form>
           </div>
         </div>
       )}
+      {/* END: Modal rules */}
 
       {/* START: Delete Confirmation Modal */}
       {isModalDeleteOpen && (
