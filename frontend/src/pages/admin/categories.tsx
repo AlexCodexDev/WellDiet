@@ -61,11 +61,13 @@ export const CategoriesPage: React.FC = () => {
         return;
       }
 
-      setLastAdded(new Date(result[0].created_at).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "2-digit"
-      }));
+      if(result.length > 0) {
+        setLastAdded(new Date(result[0].created_at).toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "long",
+          day: "2-digit"
+        }));
+      }
       setCounter(result.length);
       setData(
         result.map(({ is_active, ...item }: any) => ({

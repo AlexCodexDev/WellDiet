@@ -6,7 +6,14 @@ export const FetchServices = async () => {
 }
 
 export const CreateServices = async (data) => {
-    const { name, description, question } = data;
+    const {
+        name,
+        description,
+        question,
+        dataType,
+        unit,
+        inputOptions
+    } = data;
 
     if(!name) {
         throw new Error("Fact name cannot be empty.");
@@ -16,17 +23,32 @@ export const CreateServices = async (data) => {
         throw new Error("Question cannot be empty.");
     }
 
+    if(!dataType) {
+        throw new Error("Data type cannot be empty.");
+    }
+
     await DAO.CreateDAO({
         name,
         description,
-        question
+        question,
+        dataType,
+        unit,
+        inputOptions
     });
 
     return "Fact successful created."
 }
 
 export const UpdateServices = async (code, data) => {
-    const { name, description, questionText, isActive } = data;
+    const {
+        name,
+        questionText,
+        description,
+        isActive,
+        dataType,
+        unit,
+        inputOptions
+    } = data;
 
     if(!code) {
         throw new Error("Cannot process : code not found.");
@@ -44,11 +66,18 @@ export const UpdateServices = async (code, data) => {
         throw new Error("Status cannot be empty.");
     }
 
+    if(!dataType) {
+        throw new Error("Data type cannot be empty.");
+    }
+
     await DAO.UpdateDAO(code, {
         name,
         description,
         questionText,
-        isActive
+        isActive,
+        dataType,
+        unit,
+        inputOptions
     });
     return "Fact successful updated."
 }

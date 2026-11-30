@@ -3,7 +3,16 @@ import db from "../../db/index.js";
 export const FetchDAO = async () => {
     const [result] = await db.execute(
         `
-        SELECT code, name, description, question_text, is_active, created_at
+        SELECT
+            code,
+            name,
+            description,
+            data_type,
+            unit,
+            input_options,
+            question_text,
+            is_active,
+            created_at
         FROM fact_definitions
         WHERE deleted_at IS NULL
         ORDER BY created_at DESC
@@ -69,9 +78,16 @@ export const CreateDAO = async (data) => {
 
         const [result] = await connection.execute(
             `
-            INSERT INTO fact_definitions
-            (code, name, description, question_text, is_active)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO fact_definitions (
+                code,
+                name,
+                description,
+                question_text,
+                is_active,
+                data_type,
+                unit,
+                input_options
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             `,
             [
                 code,
@@ -120,6 +136,9 @@ export const UpdateDAO = async (code, data) => {
     const description = data.description ?? null;
     const questionText = data.questionText;
     const isActive = data.isActive === "active" ? true : false;
+    const data_type = data.dataType;
+    const unit = data.unit;
+    const input_options = data.inputOptions;
 
     const [result] = await db.execute(
         `
@@ -129,6 +148,9 @@ export const UpdateDAO = async (code, data) => {
             description = ?,
             question_text = ?,
             is_active = ?,
+            data_type = ?,
+            unit = ?,
+            input_options = ?,
             updated_at = NOW()
         WHERE code = ?
         AND deleted_at IS NULL
@@ -138,6 +160,9 @@ export const UpdateDAO = async (code, data) => {
             description,
             questionText,
             isActive,
+            data_type,
+            unit,
+            input_options,
             code
         ]
     );

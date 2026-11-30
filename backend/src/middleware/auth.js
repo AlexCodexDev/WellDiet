@@ -13,7 +13,23 @@ export const authenticate = (req, res, next) => {
 
         const decoded = verifyToken(token);
 
-        req.user = decoded;
+        const userId =
+            decoded.id ??
+            decoded.userId ??
+            decoded.user_id ??
+            decoded.sub;
+
+        if (!userId) {
+            return res.status(401).json({
+                success: false,
+                message: "User ID not found in token."
+            });
+        }
+
+        req.user = {
+            ...decoded,
+            id: userId
+        }
 
         next();
     } catch (error) {
@@ -22,4 +38,4 @@ export const authenticate = (req, res, next) => {
             message: "Token not valid or expired."
         });
     }
-};
+}

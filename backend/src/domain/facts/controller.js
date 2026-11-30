@@ -23,6 +23,7 @@ export const UpdateController = async (req, res) => {
         const result = await Services.UpdateServices(req.params.code, req.body);
         return res.status(201).json(result);
     } catch (error) {
+        console.log(error);
         return res.status(500).json(error.message);
     }
 }
